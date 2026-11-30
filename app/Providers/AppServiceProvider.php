@@ -52,14 +52,17 @@ final class AppServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
+        $perfEnabled = (bool) config('performance.enabled', false);
+        $relaxed     = $perfEnabled && (bool) config('performance.relaxed_rate_limits', false);
+
         // Общий лимит API:
         // авторизованные пользователи ограничиваются по идентификатору пользователя,
         // неавторизованные — по IP-адресу.
-        RateLimiter::for('api-global', function (Request $request) {
-            $userId = $request->user()?->id;
+        RateLimiter::for('api-global', function (Request $request) use ($relaxed) {
+            $userId    = $request->user()?->id;
+            $perMinute = $relaxed ? (int) config('performance.rate_limits.api_global_per_minute', 6000) : 120;
 
-            return Limit::perMinute(120)
-                ->by($userId ? 'user:' . $userId : 'ip:' . $request->ip());
+            return Limit::perMinute($perMinute)->by($userId ? 'user:' . $userId : 'ip:' . $request->ip());
         });
 
         // Лимит для аутентификации.
@@ -71,17 +74,24 @@ final class AppServiceProvider extends ServiceProvider
         // Лимиты для операций движения денежных средств.
         // Одновременно применяются краткосрочное ограничение в минуту
         // и долгосрочное ограничение в час.
-        RateLimiter::for('money-movement', function (Request $request) {
-            $userId = $request->user()?->id;
+        RateLimiter::for('money-movement', function (Request $request) use ($relaxed) {
+            $userId  = $request->user()?->id;
+            $key     = $userId ? 'money:user:' . $userId : 'money:ip:' . $request->ip();
+            $hourKey = $userId ? 'money-hour:user:' . $userId : 'money-hour:ip:' . $request->ip();
+
+            if ($relaxed) {
+                return [
+                    Limit::perMinute((int) config('performance.rate_limits.money_movement_per_minute', 600))->by($key),
+                    Limit::perHour((int) config('performance.rate_limits.money_movement_per_hour', 50000))->by($hourKey),
+                ];
+            }
 
             return [
                 // Не более 20 финансовых операций в минуту.
-                Limit::perMinute(20)
-                    ->by($userId ? 'money:user:' . $userId : 'money:ip:' . $request->ip()),
+                Limit::perMinute(20)->by($key),
 
                 // Не более 200 финансовых операций в час.
-                Limit::perHour(200)
-                    ->by($userId ? 'money-hour:user:' . $userId : 'money-hour:ip:' . $request->ip()),
+                Limit::perHour(200)->by($hourKey),
             ];
         });
 
