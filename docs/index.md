@@ -24,6 +24,7 @@
 - [SQL-профилирование (EXPLAIN)](performance/sql-explain.md)
 - [Чеклист performance-прогона](performance/checklist.md)
 - [Шаблон отчёта benchmark](performance/benchmark-template.md)
+- [Локальный baseline 2026-11-27](performance/reports/local-baseline-2026-11-27.md)
 
 ## OpenAPI
 

@@ -23,6 +23,13 @@
 - OpenTelemetry: W3C `traceparent`, spans для HTTP и queue jobs, `traceparent` в outbox, correlation `trace_id`/`span_id` в audit и structured logs, `X-Trace-Id` в ответах API, Jaeger в profile `observability` ([ADR-016](docs/architecture/adr-016-opentelemetry-tracing.md)); тесты `TracingServiceTest`, `TracingPropagationTest`.
 - Семантика сегментов трассировки для создания транзакций: `SpanNames`, `HttpSpanNameResolver` (имя HTTP по шаблону маршрута), дочерние сегменты `ledgerpay.transaction.idempotency|persist|enqueue` в `TransactionService`; единые имена consumer/internal в jobs; unit-тест `HttpSpanNameResolverTest` (дополнение [ADR-016](docs/architecture/adr-016-opentelemetry-tracing.md)).
 - Transactional Inbox: таблицы `inbox_messages` / `inbox_ping_receipts`, `InboxReceiverService`, `InboxProcessorService`, `inbox:dispatch-pending`, очередь Horizon `inbox`, webhook `POST /api/v1/integrations/inbox/events`, метрики `ledgerpay_inbox_*`, diagnostics `inbox_backlog`, backoffice `/backoffice/inbox` ([ADR-017](docs/architecture/adr-017-inbox-pattern.md)); тесты `InboxPatternTest`, `InboxWebhookTest`, `BackofficeInboxTest`.
+- Нагрузочное тестирование: сценарии k6 (smoke, read API, deposit, hot account), сервис `k6` в Docker Compose (profile `performance`).
+- Инструменты performance: `performance:export-fixtures`, `performance:explain` (whitelist SELECT + read-only EXPLAIN ANALYZE), `config/performance.php`, ослабление rate limits в isolated performance-окружении.
+- Документация: `docs/performance/*`, раздел в README и `docs/index.md`.
+
+### Изменено
+
+- Документация k6: backoffice-токен для read, локальный `RATE`, `RESULT_FILE` и fixtures в `docs/performance/load-testing.md`, README и `.env.example`.
 
 ## [2.0.0] — Portfolio Release
 

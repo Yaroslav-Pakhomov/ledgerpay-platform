@@ -1270,6 +1270,25 @@ make perf-hot
 
 Токен, политики read (backoffice) и локальный `RATE`: [load-testing.md — быстрый старт](./docs/performance/load-testing.md#быстрый-старт-10-минут).
 
+#### Локальный baseline (2026-11-27)
+
+На Sail (`git_sha` `b6ed137`), `RATE=3`, `DURATION=30s`, Horizon включён. Пороги k6 — без ошибок; после money/hot — `reconciliation:run`: **7 совпало, 0 расхождений**. JSON-артефакты — локально в `load-tests/results/` (не в git).
+
+| Сценарий | p95 HTTP |
+|----------|----------|
+| Read API (backoffice) | ~193 ms |
+| Deposit (money) | ~274 ms |
+| Hot account (один счёт) | ~416 ms |
+
+Post-load: `performance:export-fixtures` (3 UUID в fixtures), `performance:explain` — Index Scan на `transactions-latest` (~2.7 ms execution).
+
+Подробный отчёт: [docs/performance/reports/local-baseline-2026-11-27.md](./docs/performance/reports/local-baseline-2026-11-27.md).
+
+SQL (только не-production, PERFORMANCE_TOOLING_ENABLED=true):
+```bash
+./vendor/bin/sail artisan performance:explain transactions-latest
+```
+
 Документация: [load-testing.md](./docs/performance/load-testing.md), [sql-explain.md](./docs/performance/sql-explain.md), [checklist.md](./docs/performance/checklist.md), [benchmark-template.md](./docs/performance/benchmark-template.md).
 Не запускайте money movement против production-счетов.
 
