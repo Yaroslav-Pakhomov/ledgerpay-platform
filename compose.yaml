@@ -178,6 +178,33 @@ services:
         networks:
             - sail
 
+
+    k6:
+        image: grafana/k6:latest
+        profiles:
+            - performance
+        working_dir: /app
+        volumes:
+            - ./load-tests:/app/load-tests
+        environment:
+            BASE_URL: "http://laravel.test:80"
+            API_TOKEN: "${API_TOKEN:-}"
+            EMAIL: "${K6_EMAIL:-alice@ledgerpay.test}"
+            PASSWORD: "${K6_PASSWORD:-StrongPassword123!}"
+            RATE: "${RATE:-10}"
+            DURATION: "${DURATION:-1m}"
+            PRE_ALLOCATED_VUS: "${PRE_ALLOCATED_VUS:-20}"
+            MAX_VUS: "${MAX_VUS:-100}"
+            TARGET_ACCOUNT_UUID: "${TARGET_ACCOUNT_UUID:-}"
+            HOT_ACCOUNT_UUID: "${HOT_ACCOUNT_UUID:-}"
+            RUN_ID: "${RUN_ID:-local}"
+            SCENARIO: "${SCENARIO:-local}"
+            GIT_SHA: "${GIT_SHA:-}"
+            RESULT_FILE: "${RESULT_FILE:-}"
+        networks:
+            - sail
+
+
 networks:
     sail:
         driver: bridge

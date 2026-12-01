@@ -36,3 +36,9 @@ Thumbs.db
 /deploy/prometheus/prometheus.yml
 /deploy/prometheus/secrets/*
 !/deploy/prometheus/secrets/README.md
+
+/load-tests/results/*
+!/load-tests/results/.gitkeep
+
+/load-tests/fixtures/*
+!/load-tests/fixtures/.gitkeep

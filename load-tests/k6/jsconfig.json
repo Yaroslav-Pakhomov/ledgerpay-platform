@@ -1,0 +1,9 @@
+{
+    "compilerOptions": {
+        "types": ["k6"],
+        "checkJs": true,
+        "moduleResolution": "bundler",
+        "typeRoots": ["../../node_modules/@types"]
+    },
+    "include": ["./**/*.js"]
+}

@@ -1,6 +1,9 @@
 up:
 	./vendor/bin/sail up -d
 
+up-observability:
+	./vendor/bin/sail --profile observability up -d
+
 down:
 	./vendor/bin/sail down
 
@@ -45,6 +48,9 @@ build:
 docs:
 	@echo "Swagger UI: http://localhost/api/docs"
 
+clear-cache:
+	./vendor/bin/sail artisan optimize:clear
+
 pint:
 	./vendor/bin/sail pint
 
@@ -68,6 +74,28 @@ horizon-status:
 
 horizon-terminate:
 	./vendor/bin/sail artisan horizon:terminate
+
+.PHONY: perf-smoke perf-read perf-money perf-hot perf-explain
+
+K6 = docker compose --profile performance run --rm k6 run
+
+k6-v:
+	docker compose --profile performance run --rm k6 version
+
+perf-smoke:
+	$(K6) /app/load-tests/k6/smoke.js
+
+perf-read:
+	$(K6) /app/load-tests/k6/api-read.js
+
+perf-money:
+	$(K6) /app/load-tests/k6/money-movement.js
+
+perf-hot:
+	$(K6) /app/load-tests/k6/hot-account.js
+
+perf-explain:
+	./vendor/bin/sail artisan performance:explain transactions-latest
 
 quality: pint-test stan rector-test
 
