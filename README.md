@@ -42,7 +42,7 @@ LedgerPay — backend-система для работы с клиентами, 
 * [Архитектура](#архитектура)
 * [Финансовая согласованность](#финансовая-согласованность)
 * [Асинхронная обработка](#асинхронная-обработка)
-* [Ledger и аудит](#ledger-и-аудит)
+* [Ledger и аудит](#бухгалтерский-учёт-ledger-и-аудит)
 * [Аутентификация и авторизация](#аутентификация-и-авторизация)
 * [REST API](#rest-api)
 * [Ошибки API и наблюдаемость](#ошибки-api-и-наблюдаемость)
@@ -56,6 +56,7 @@ LedgerPay — backend-система для работы с клиентами, 
 * [Возможные следующие шаги](#возможные-следующие-шаги)
 * [Ссылки на документы](#ссылки-на-документы)
 * [Цель проекта](#цель-проекта)
+* [Нагрузочное тестирование и SQL-профилирование](#нагрузочное-тестирование-и-sql-профилирование)
 
 ---
 
@@ -79,7 +80,7 @@ LedgerPay — backend-система для работы с клиентами, 
 
 Панель управления Inertia/Vue включает в себя:
 
-- повторно используемые компоненты пользовательского интерфейса ("StatusBadge", "MoneyAmount", "EmptyState", "PageHeader", "Разбивка на страницы`)
+- повторно используемые компоненты пользовательского интерфейса ("StatusBadge", "MoneyAmount", "EmptyState", "PageHeader", "Разбивка на страницы")
 - автоматическое обновление транзакций во время ожидания заданий в очереди ("useAutoRefresh")
 - Разбивка на страницы Laravel в транзакциях панели мониторинга и бухгалтерской книге
 - пустые состояния вместо пустых таблиц
@@ -501,7 +502,7 @@ GET    /api/v1/transactions/{uuid}
 
 ---
 
-### Пример зпроса (Example Request)
+### Пример запроса (Example Request)
 
 Получение Bearer token:
 
@@ -728,6 +729,10 @@ cp .env.example .env
 composer install
 
 ./vendor/bin/sail up -d
+# Метрики и трейсы (опционально):
+./vendor/bin/sail --profile observability up -d
+# k6 (отдельно, только для нагрузки):
+# docker compose --profile performance run --rm k6 version
 
 ./vendor/bin/sail artisan key:generate
 ./vendor/bin/sail artisan migrate:fresh --seed
@@ -1247,6 +1252,29 @@ cp deploy/prometheus/prometheus.yml.example deploy/prometheus/prometheus.yml
 
 ---
 
+## Нагрузочное тестирование и SQL-профилирование
+
+Инструменты: Grafana k6, команды `performance:export-fixtures` и `performance:explain`.
+
+- Сценарии: smoke, read API, приём deposit, конкуренция за один счёт (hot account).
+- k6 в Docker: profile `performance` (`BASE_URL=http://laravel.test:80` внутри сети Sail).
+- С хоста: `BASE_URL=http://localhost:8080`.
+
+```bash
+make perf-smoke
+# В .env: PERFORMANCE_*=true, API_TOKEN="…" (admin), RATE=3, DURATION=30s, UUID счетов
+make perf-read
+make perf-money
+make perf-hot
+```
+
+Токен, политики read (backoffice) и локальный `RATE`: [load-testing.md — быстрый старт](./docs/performance/load-testing.md#быстрый-старт-10-минут).
+
+Документация: [load-testing.md](./docs/performance/load-testing.md), [sql-explain.md](./docs/performance/sql-explain.md), [checklist.md](./docs/performance/checklist.md), [benchmark-template.md](./docs/performance/benchmark-template.md).
+Не запускайте money movement против production-счетов.
+
+---
+
 ## Возможные следующие шаги
 
 Возможные направления развития проекта:
@@ -1255,7 +1283,6 @@ cp deploy/prometheus/prometheus.yml.example deploy/prometheus/prometheus.yml
 - **Sanctum token abilities** — разграничение прав доступа для API-токенов.
 - **Query/read services** — выписки и отчёты поверх проекций (базовые списки UI уже на read models, [ADR-014](./docs/architecture/adr-014-read-model-projections.md)).
 - **Metrics** — сбор технических и бизнес-метрик системы.
-- **Load tests** — проверка системы под высокой нагрузкой.
 - публичный маршрут показа — [сценарий для собеседования](./docs/interview/walkthrough.md).
 
 ---
@@ -1277,6 +1304,7 @@ cp deploy/prometheus/prometheus.yml.example deploy/prometheus/prometheus.yml
 | Качество кода | [quality.md](./docs/quality.md) |
 | EXPLAIN / планы запросов | [query-plan-inspector.md](./docs/database/query-plan-inspector.md) |
 | Подробная архитектура | [README_ARCHITECTURE.md](./README_ARCHITECTURE.md) |
+| Нагрузочное тестирование | [docs/performance/load-testing.md](./docs/performance/load-testing.md) |
 
 ---
 

@@ -237,6 +237,14 @@ app/Http
 - UI: `/backoffice/inbox` (без payload); метрики `ledgerpay_inbox_*` после `ledgerpay:metrics:refresh`.
 - Подробнее: [ADR-017](../architecture/adr-017-inbox-pattern.md).
 
+### Нагрузочное тестирование
+
+- k6: `docker compose --profile performance run --rm k6 run /app/load-tests/k6/smoke.js` (`BASE_URL=http://laravel.test:80` в сети Sail).
+- С хоста: `BASE_URL=http://localhost:8080`, при необходимости `PERFORMANCE_RELAXED_RATE_LIMITS=true` для benchmarks.
+- Post-test: drain Horizon, `reconciliation:run`.
+- SQL: `performance:explain transactions-latest` при `PERFORMANCE_TOOLING_ENABLED=true` (не production).
+- Docs: [load-testing.md](../performance/load-testing.md).
+
 ## 12. Показать тесты
 
 Открыть:
@@ -263,6 +271,7 @@ app/Http
 - команды `partitions:*` — `tests/Feature/Partitioning/TablePartitionsCommandTest`: неизвестная таблица, swap требует `--confirm-writes-stopped`
 - cutover — `tests/Feature/Partitioning/PartitionCutoverTest`: prepare/backfill/validate, cutover без rename, sync outbox, сумма amount, swap и ensure; runbook [partitioning-plan.md](../architecture/partitioning-plan.md)
 - **Laravel Horizon** обрабатывает shards + `outbox` + `inbox` + `default`;
+- performance / k6 — `PerformanceToolingTest`
 
 ## Завершение (рекомендуемая формулировка)
 

@@ -18,6 +18,13 @@
 
 - [Чеклист релиза](release/release-checklist.md)
 
+## Производительность
+
+- [Нагрузочное тестирование](performance/load-testing.md)
+- [SQL-профилирование (EXPLAIN)](performance/sql-explain.md)
+- [Чеклист performance-прогона](performance/checklist.md)
+- [Шаблон отчёта benchmark](performance/benchmark-template.md)
+
 ## OpenAPI
 
 - [Спецификация OpenAPI](openapi/ledgerpay.openapi.yaml)
