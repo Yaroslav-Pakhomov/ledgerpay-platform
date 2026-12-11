@@ -379,7 +379,10 @@ paths:
               type: object
               properties:
                 target_account_uuid: { type: string, format: uuid }
-                amount: { type: integer, description: Минорные единицы, example: 100000 }
+                amount:
+                  allOf:
+                    - $ref: "#/components/schemas/TransactionAmountMinorUnits"
+                  example: 100000
                 currency: { type: string, example: RUB }
       responses:
         "201":
@@ -417,7 +420,10 @@ paths:
               type: object
               properties:
                 source_account_uuid: { type: string, format: uuid }
-                amount: { type: integer, example: 25000 }
+                amount:
+                  allOf:
+                    - $ref: "#/components/schemas/TransactionAmountMinorUnits"
+                  example: 25000
                 currency: { type: string, example: RUB }
       responses:
         "201":
@@ -456,7 +462,10 @@ paths:
               properties:
                 source_account_uuid: { type: string, format: uuid }
                 target_account_uuid: { type: string, format: uuid }
-                amount: { type: integer, example: 10000 }
+                amount:
+                  allOf:
+                    - $ref: "#/components/schemas/TransactionAmountMinorUnits"
+                  example: 10000
                 currency: { type: string, example: RUB }
       responses:
         "201":
@@ -630,7 +639,7 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ProblemDetails" }
     DomainRuleViolation:
-      description: HTTP 409 — недостаточно средств, неактивный счёт и др. (доменные правила)
+      description: HTTP 409 — недостаточно средств, неактивный счёт, сумма должна быть больше нуля и др. (доменные правила)
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ProblemDetails" }
@@ -753,6 +762,12 @@ components:
         balance_after: { type: integer }
         created_at: { type: string, format: date-time }
 
+    TransactionAmountMinorUnits:
+      type: integer
+      minimum: 1
+      description: Сумма в минорных единицах (копейки/центы), строго больше нуля.
+      example: 10000
+
     Transaction:
       description: Формат GET /transactions/{uuid} (объект в корне JSON)
       type: object
@@ -767,7 +782,7 @@ components:
             completed / failed — терминальные; cancelled — зарезервирован (MVP не использует).
         source_account_uuid: { type: string, format: uuid, nullable: true }
         target_account_uuid: { type: string, format: uuid, nullable: true }
-        amount: { type: integer, description: Минорные единицы }
+        amount: { $ref: "#/components/schemas/TransactionAmountMinorUnits" }
         currency: { type: string }
         failure_reason: { type: string, nullable: true }
         processed_at: { type: string, format: date-time, nullable: true }

@@ -8,6 +8,7 @@ use App\Domain\Account\Enums\AccountStatus;
 use App\Domain\Account\Exceptions\CurrencyMismatchException;
 use App\Domain\Account\Exceptions\InactiveAccountException;
 use App\Domain\Account\Exceptions\InsufficientFundsException;
+use App\Domain\Account\Exceptions\NegativeAmountException;
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Ledger\Models\LedgerEntry;
 use App\Domain\Ledger\Snapshots\Models\AccountBalanceSnapshot;
@@ -116,26 +117,28 @@ final class Account extends Model
     /**
      * Зачисляет средства на счет.
      *
-     * Проверяет активность счета и совпадение валют,
+     * Проверяет активность счета и совпадение валют, число перевода (положительна)
      * затем увеличивает баланс.
      */
     public function credit(int $amount, string $currency): void
     {
         $this->assertActive();
         $this->assertCurrency($currency);
+        $this->assertAmount($amount);
         $this->balance += $amount;
     }
 
     /**
      * Списывает средства со счета.
      *
-     * Проверяет активность, валюту и достаточность средств,
+     * Проверяет активность, валюту, число перевода (положительна) и достаточность средств,
      * затем уменьшает баланс.
      */
     public function debit(int $amount, string $currency): void
     {
         $this->assertActive();
         $this->assertCurrency($currency);
+        $this->assertAmount($amount);
         $this->assertSufficientFunds($amount);
         $this->balance -= $amount;
     }
@@ -189,6 +192,17 @@ final class Account extends Model
     {
         if ($this->currency !== strtoupper($currency)) {
             throw new CurrencyMismatchException;
+        }
+    }
+
+    /**
+     * Проверяет доменный инвариант:
+     * сумма операции должна быть больше нуля.
+     */
+    private function assertAmount(int $amount): void
+    {
+        if ($amount <= 0) {
+            throw new NegativeAmountException;
         }
     }
 

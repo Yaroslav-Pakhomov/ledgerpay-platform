@@ -42,6 +42,33 @@ final class ApiErrorHandlingTest extends TestCase
             ]);
     }
 
+    public function test_deposit_rejects_zero_amount_with_validation_error(): void
+    {
+        Queue::fake();
+
+        $account = $this->createAccount($this->createCustomer());
+        $this->actingAsCustomerFor($account);
+
+        $response = $this->postJson('/api/transactions/deposit', [
+            'target_account_uuid' => $account->uuid,
+            'amount'              => 0,
+            'currency'            => 'USD',
+        ], array_merge(
+            $this->idempotencyHeaders('deposit-zero-amount'),
+            ['X-Request-Id' => 'test-request-id-zero-amount'],
+        ));
+
+        $response->assertUnprocessable()
+            ->assertHeader('Content-Type', 'application/problem+json')
+            ->assertJsonPath('title', 'Validation failed')
+            ->assertJsonPath('status', 422)
+            ->assertJsonStructure([
+                'errors' => [
+                    'amount',
+                ],
+            ]);
+    }
+
     public function test_not_found_errors_are_returned_as_problem_details(): void
     {
         $response = $this->actingAs(User::factory()->create())->getJson('/api/accounts/00000000-0000-0000-0000-000000000000', [
