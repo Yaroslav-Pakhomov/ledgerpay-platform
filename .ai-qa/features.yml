@@ -1,0 +1,108 @@
+# Карта функциональных областей ledgerpay-platform.
+# Структура app/: Domain/, Application/, Http/ — см. README_ARCHITECTURE.md.
+# Имена областей используются в --feature.
+
+features:
+  transactions:
+    description: Пополнение, списание, перевод; приём HTTP и асинхронная обработка
+    paths:
+      - app/Application/Transaction
+      - app/Domain/Transaction
+      - app/Http/Controllers/Api/TransactionController.php
+      - app/Http/Controllers/Api/V1/TransactionController.php
+      - app/Http/Controllers/Web/TransactionController.php
+      - app/Http/Requests/Transaction
+      - app/Http/Resources/Transaction
+      - app/Policies/TransactionPolicy.php
+    related:
+      - app/Application/Ledger
+      - app/Application/Outbox
+      - app/Application/Audit
+      - app/Application/Transaction/Routing
+      - config/horizon.php
+      - config/ledgerpay.php
+      - routes/api.php
+      - routes/api_v1.php
+      - tests/Feature/TransactionProcessingTest.php
+      - tests/Feature/Api/TransactionApiTest.php
+      - tests/Feature/TransactionQueueRoutingTest.php
+      - tests/Concurrency
+    routes:
+      - api/v1/transactions
+      - api/v1/transactions/deposit
+      - api/v1/transactions/withdraw
+      - api/v1/transactions/transfer
+
+  accounts:
+    description: Счета, баланс и выписка проводок по счёту
+    paths:
+      - app/Application/Account
+      - app/Domain/Account
+      - app/Http/Controllers/Api/AccountController.php
+      - app/Http/Controllers/Api/V1/AccountController.php
+      - app/Http/Controllers/Web/AccountController.php
+      - app/Http/Resources/Account
+      - app/Http/Requests/Account
+    related:
+      - app/Application/ReadModel
+      - app/Domain/ReadModel
+      - tests/Feature/Api/AccountApiTest.php
+      - tests/Feature/Api/AccountAuthorizationTest.php
+      - tests/Feature/CursorPaginationTest.php
+    routes:
+      - api/v1/accounts
+      - api/v1/accounts/{uuid}/balance
+      - api/v1/accounts/{uuid}/ledger
+
+  ledger:
+    description: Неизменяемые проводки, снимки баланса и восстановление остатка из реестра
+    paths:
+      - app/Domain/Ledger
+      - app/Application/Ledger
+      - app/Application/Reconciliation
+      - app/Domain/Reconciliation
+      - app/Console/Commands/CreateBalanceSnapshotsCommand.php
+      - app/Console/Commands/RunReconciliationCommand.php
+    related:
+      - app/Domain/Account/Models/Account.php
+      - app/Application/Transaction/Services/TransactionProcessorService.php
+      - tests/Feature/LedgerImmutabilityTest.php
+      - tests/Feature/ReconciliationTest.php
+      - tests/Feature/ReconciliationImmutabilityTest.php
+      - tests/Feature/BalanceSnapshotsTest.php
+      - docs/architecture/adr-002-immutable-ledger.md
+      - docs/architecture/adr-007-reconciliation.md
+      - docs/architecture/adr-013-balance-snapshots-incremental-reconciliation.md
+    routes: []
+
+  outbox:
+    description: Исходящие доменные события после фиксации в БД
+    paths:
+      - app/Application/Outbox
+      - app/Domain/Outbox
+      - app/Console/Commands/DispatchPendingOutboxMessagesCommand.php
+    related:
+      - app/Application/Transaction
+      - app/Application/Diagnostics/Checks/OutboxBacklogCheck.php
+      - tests/Feature/OutboxPatternTest.php
+      - docs/architecture/adr-006-outbox-pattern.md
+      - docs/architecture/adr-009-typed-domain-events.md
+    routes: []
+
+  inbox:
+    description: Входящие события интеграций (вебхук, очередь, идемпотентный приём)
+    paths:
+      - app/Application/Inbox
+      - app/Domain/Inbox
+      - app/Http/Controllers/Api/V1/InboxWebhookController.php
+      - app/Http/Requests/Inbox
+      - app/Http/Middleware/AuthenticateInboxProvider.php
+      - app/Console/Commands/DispatchPendingInboxMessagesCommand.php
+    related:
+      - app/Application/Diagnostics/Checks/InboxBacklogCheck.php
+      - tests/Feature/InboxWebhookTest.php
+      - tests/Feature/InboxPatternTest.php
+      - tests/Feature/BackofficeInboxTest.php
+      - docs/architecture/adr-017-inbox-pattern.md
+    routes:
+      - api/v1/integrations/inbox/events

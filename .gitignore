@@ -42,3 +42,10 @@ Thumbs.db
 
 /load-tests/fixtures/*
 !/load-tests/fixtures/.gitkeep
+
+# AI QA generated reports (keep placeholders)
+.ai-qa/reports/*
+!.ai-qa/reports/.gitkeep
+
+# Local AI QA configuration
+.ai-qa/config.env
