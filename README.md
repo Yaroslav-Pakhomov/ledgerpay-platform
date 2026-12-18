@@ -31,6 +31,7 @@ LedgerPay — backend-система для работы с клиентами, 
 - [Архитектурные решения (ADR)](docs/index.md#архитектурные-решения-adr)
 - [Подробная архитектура](README_ARCHITECTURE.md)
 - [Спецификация OpenAPI](docs/openapi/ledgerpay.openapi.yaml)
+- [Ручной AI QA и AI-агенты](docs/ai-qa.md) — локальные скрипты, read-only review (PhpStorm / Cursor); см. [AGENTS.md](AGENTS.md)
 
 ---
 
@@ -671,6 +672,37 @@ make ci                # Sail: lint + test + frontend build
 ```
 
 Подробнее: [docs/quality.md](./docs/quality.md).
+
+### Ручной AI QA (опционально)
+
+В WSL из корня репозитория запустите `./scripts/ai-qa/run-review.sh` (сбор diff и контекста без проверок quality), `./scripts/ai-qa/run-qa.sh` (контекст и затем `quality:ci` + сборка фронта через Sail) или отдельно `./scripts/ai-qa/run-quality.sh`. 
+
+Локальные проверки без ИИ можно также гнать через `composer ci` / `make ci`. Артефакты в `.ai-qa/reports/` (`LATEST_*`) передайте ИИ-ассистенту вместе с `AGENTS.md`. 
+
+Автозапуска и Git hooks нет. Режимы и роли — ниже; все QA-сценарии с ассистентом — **только анализ**, без правок кода.
+
+**Режимы запуска** (`./scripts/ai-qa/`, WSL, корень репозитория):
+
+| Режим | Скрипт | Свойства |
+|-------|--------|----------|
+| Только проверки качества | `./scripts/ai-qa/run-quality.sh` | Sail: `quality:ci` и `npm run build`; пишет `LATEST_QUALITY`, без diff |
+| Только контекст для анализа | `./scripts/ai-qa/run-review.sh` | Diff, список файлов, `LATEST_SCOPE` / `LATEST_REVIEW` / `LATEST_REVIEW_DIFF`; ИИ не вызывается |
+| Контекст + quality | `./scripts/ai-qa/run-qa.sh` | Сначала как `run-review`, затем `run-quality`; сводка `LATEST_QA` |
+
+**Область по Git** (один вариант на команду): `working` — изменения к `HEAD` и не игнорируемые новые файлы; `range <base>` — от коммита до `HEAD`; `range-to <from> <to>` — между двумя коммитами. Для `range` / `range-to` diff по коммитам, а quality всё равно на **текущем** рабочем дереве.
+
+**Фокус анализа** (не больше одного за запуск): `--all`, `--feature <имя>` (см. `.ai-qa/features.yml`), `--controller <путь>`, `--endpoint "МЕТОД /путь>"`, `--request-file <файл>`. Задаёт тему для ассистента, не запрещает смотреть зависимости.
+
+**Режим ассистента:** сценарии из **таблицы ролей ниже** — **только чтение** (находки без правок кода и Git). Исправления делаете вы, в отдельной сессии или в обычном режиме разработки, не смешивая с QA-прогоном.
+
+| Роль | Файлы | Назначение |
+|------|--------|------------|
+| Ревью кода | `.ai-qa/agents/code-reviewer.md`, `.ai-qa/prompts/review.md` | Дефекты, риски, регрессии в diff |
+| QA-инженер | `.ai-qa/agents/qa-engineer.md`, `.ai-qa/prompts/qa.md` | Сценарии, границы, покрытие, требования |
+| Безопасность | `.ai-qa/agents/security-reviewer.md`, `.ai-qa/prompts/security.md` | Доступ, валидация, утечки, гонки |
+| Архитектура | `.ai-qa/agents/architecture-reviewer.md`, `.ai-qa/prompts/architecture.md` | Границы модулей, зависимости, транзакции, асинхронная обработка |
+
+Подробно: скрипты, области `--feature`, промпты для PhpStorm и Cursor — [docs/ai-qa.md](./docs/ai-qa.md). Общие правила — [AGENTS.md](./AGENTS.md).
 
 ---
 
@@ -1324,6 +1356,7 @@ SQL (только не-production, PERFORMANCE_TOOLING_ENABLED=true):
 | EXPLAIN / планы запросов | [query-plan-inspector.md](./docs/database/query-plan-inspector.md) |
 | Подробная архитектура | [README_ARCHITECTURE.md](./README_ARCHITECTURE.md) |
 | Нагрузочное тестирование | [docs/performance/load-testing.md](./docs/performance/load-testing.md) |
+| Ручной AI QA и AI-агенты | [docs/ai-qa.md](./docs/ai-qa.md) |
 
 ---
 

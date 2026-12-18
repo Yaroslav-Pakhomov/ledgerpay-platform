@@ -7,6 +7,7 @@
 - [Политика безопасности](../SECURITY.md)
 - [Подробная архитектура](../README_ARCHITECTURE.md)
 - [Quality gates (качество кода)](quality.md) — в т.ч. [тесты конкурентности](../README.md#тесты-конкурентности-postgresql)
+- [Ручной AI QA и AI-агенты](ai-qa.md) — скрипты, роли, промпты (PhpStorm / Cursor)
 - [Версионирование API](api-versioning.md)
 - [Оглавление ADR](architecture/README.md)
 
